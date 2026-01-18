@@ -5,82 +5,97 @@
 #include <stdbool.h>
 #include <math.h>
 
-#define MAX_SUM 2000001
-#define OFFSET 1000000
+#define LIM 2000001 //limita sume
+#define OFF 1000000 //offset pt sume negative
 
-int main(int argc, char *argv[]) {
-	if (argc != 2) {
-		fprintf(stderr, "Usage: %s <input_file>\n", argv[0]);
-		return 1;
-	}
-	
-	FILE *f = fopen(argv[1], "r");
-	if (!f) return 1;
-	
-	int n, target;
-	fscanf(f, "%d %d", &n, &target);
-	
-	int *v = malloc(n * sizeof(int));
-	int sum_range = 0;
-	for (int i = 0; i < n; i++) {
-		fscanf(f, "%d", &v[i]);
-		sum_range += abs(v[i]);
+// dif categorii de teste
+const char* get_cat(const char *p){
+	if(strstr(p,"tiny")) return "tiny";
+	if(strstr(p,"small")) return "small";
+	if(strstr(p,"medium")) return "medium";
+	if(strstr(p,"large")) return "large";
+	return "unknown";
+}
+
+//ia nume test din nume fisier
+const char* get_test(const char *p){
+	static char id[32];
+	const char *x=strrchr(p,'/');
+	if(x) x++;
+	else x=p;
+	sscanf(x,"%[^_]",id);
+	return id;
+}
+
+int main(int argc,char **argv){
+	int n,T;
+	FILE *f=fopen(argv[1],"r");
+	fscanf(f,"%d%d",&n,&T);
+
+	//citire vector
+	int *v=malloc(n*sizeof(int));
+	int maxs=0;
+	for(int i=0;i<n;i++){
+		fscanf(f,"%d",&v[i]);
+		maxs+=abs(v[i]);
 	}
 	fclose(f);
-	
-	// Check if DP is feasible
-	if (sum_range > 1000000) {
-		printf("dp_bitset,%d,%d,0.00,%d,1.000000\n", n, target, 0);
+
+	//daca consuma prea multa memorie iese
+	if(maxs>1000000){
+		printf("dp,%d,%d,0.00,0,1.000000,%s,%s\n",
+			   n,T,get_test(argv[1]),get_cat(argv[1]));
 		free(v);
 		return 0;
 	}
-	
-	clock_t start = clock();
-	
-	bool *dp = calloc(MAX_SUM, sizeof(bool));
-	dp[OFFSET] = true;
-	
-	for (int i = 0; i < n; i++) {
-		bool *new_dp = malloc(MAX_SUM * sizeof(bool));
-		memcpy(new_dp, dp, MAX_SUM * sizeof(bool));
-		
-		for (int s = 0; s < MAX_SUM; s++) {
-			if (dp[s]) {
-				int ns = s + v[i];
-				if (ns >= 0 && ns < MAX_SUM) {
-					new_dp[ns] = true;
-				}
+
+	bool *dp=calloc(LIM,sizeof(bool));
+	dp[OFF]=true; //suma 0 e posibila
+
+	//porneste timp
+	clock_t t1=clock();
+
+	for(int i=0;i<n;i++){
+		bool *ndp=malloc(LIM*sizeof(bool));
+		//caz unde nu alege v[i]
+		memcpy(ndp,dp,LIM*sizeof(bool));
+
+		//caz unde alege v[i]
+		for(int s=0;s<LIM;s++){
+			if(dp[s]){
+				int ns=s+v[i];
+				if(ns>=0&&ns<LIM)
+					ndp[ns]=true;
 			}
 		}
-		
+
 		free(dp);
-		dp = new_dp;
+		dp=ndp;
 	}
-	
-	// Find closest sum to target
-	int best_sum = OFFSET;
-	int min_diff = abs(target);
-	
-	for (int s = 0; s < MAX_SUM; s++) {
-		if (dp[s]) {
-			int actual = s - OFFSET;
-			int diff = abs(target - actual);
-			if (diff < min_diff) {
-				min_diff = diff;
-				best_sum = actual;
+
+	//cauta suma cea mai apropiata de T
+	int best=0;
+	int dif=abs(T);
+
+	for(int s=0;s<LIM;s++){
+		if(dp[s]){
+			int val=s-OFF;
+			int d=abs(T-val);
+			if(d<dif){
+				dif=d;
+				best=val;
 			}
 		}
 	}
-	
-	clock_t end = clock();
-	double time_ms = (double)(end - start) / CLOCKS_PER_SEC * 1000;
-	
-	double error = fabs((double)(target - best_sum)) / (fabs(target) + 1e-9);
-	
-	printf("dp_bitset,%d,%d,%.2f,%d,%.6f\n", n, target, time_ms, best_sum, error);
-	
+
+	//calc timp executie si timp eroare
+	clock_t t2=clock();
+	double timp=(double)(t2-t1)/CLOCKS_PER_SEC*1000;
+	double err=fabs((double)(T-best))/(fabs(T)+1e-9);
+
+	printf("dp,%d,%d,%.2f,%d,%.6f,%s,%s\n",n,T,timp,best,err,get_test(argv[1]),get_cat(argv[1]));
+
 	free(dp);
 	free(v);
-	
 	return 0;
 }

@@ -1,78 +1,90 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 #include <string.h>
+#include <time.h>
 #include <math.h>
 
-typedef struct {
-	int *best_indices;
-	int best_count;
-	int best_sum;
-	int best_diff;
-} State;
+typedef struct{
+	int *sol;
+	int nr;
+	int sub;
+	int dif;
+} Best;
 
-void backtrack(int *v, int n, int target, int idx, int sum, int *curr, int cnt, State *state) {
-	int diff = abs(target - sum);
-	
-	if (diff < state->best_diff) {
-		state->best_diff = diff;
-		state->best_sum = sum;
-		state->best_count = cnt;
-		memcpy(state->best_indices, curr, cnt * sizeof(int));
+void bt(int *v,int n,int T,int k,int s,int *aux,int cnt,Best *best){
+	int d=abs(T-s);
+	// salvam sol curenta daca e buna
+	if(d<best->dif){
+		best->dif=d;
+		best->sub=s;
+		best->nr=cnt;
+		memcpy(best->sol,aux,cnt*sizeof(int));
 	}
-	
-	if (idx == n || sum == target) return;
-	
-	// Include
-	curr[cnt] = idx;
-	backtrack(v, n, target, idx + 1, sum + v[idx], curr, cnt + 1, state);
-	
-	// Exclude
-	backtrack(v, n, target, idx + 1, sum, curr, cnt, state);
+
+	//oprim daca am ajuns la final/s a atins T
+	if(k==n||s==T) return;
+
+	//caz cu v[k]
+	aux[cnt]=k;
+	bt(v,n,T,k+1,s+v[k],aux,cnt+1,best);
+	//caz fara v[k]
+	bt(v,n,T,k+1,s,aux,cnt,best);
 }
 
-int main(int argc, char *argv[]) {
-	if (argc != 2) {
-		fprintf(stderr, "Usage: %s <input_file>\n", argv[0]);
-		return 1;
-	}
-	
-	FILE *f = fopen(argv[1], "r");
-	if (!f) {
-		fprintf(stderr, "Cannot open file\n");
-		return 1;
-	}
-	
-	int n, target;
-	fscanf(f, "%d %d", &n, &target);
-	
-	int *v = malloc(n * sizeof(int));
-	for (int i = 0; i < n; i++) {
-		fscanf(f, "%d", &v[i]);
-	}
+// dif categorii de teste
+const char* get_cat(const char *path){
+	if(strstr(path,"tiny")) return "tiny";
+	if(strstr(path,"small")) return "small";
+	if(strstr(path,"medium")) return "medium";
+	if(strstr(path,"large")) return "large";
+	return "unknown";
+}
+
+//ia nume test din nume fisier
+const char* get_test(const char *path){
+	static char id[32];
+	const char *p=strrchr(path,'/');
+	if(p) p++;
+	else p=path;
+
+	sscanf(p,"%[^_]",id);
+	return id;
+}
+
+int main(int argc,char **argv){
+	int n,T;
+	FILE *f=fopen(argv[1],"r");
+	fscanf(f,"%d%d",&n,&T);
+
+	//citire vector
+	int *v=malloc(n*sizeof(int));
+	for(int i=0;i<n;i++)
+		fscanf(f,"%d",&v[i]);
 	fclose(f);
+
+	//initializare struct
+	Best best;
+	best.sol=malloc(n*sizeof(int));
+	best.nr=0;
+	best.sub=0;
+	best.dif=abs(T);
+
+	int *aux=malloc(n*sizeof(int));
 	
-	clock_t start = clock();
+	//porneste timp
+	clock_t t1=clock();
+	bt(v,n,T,0,0,aux,0,&best);
 	
-	State state;
-	state.best_indices = malloc(n * sizeof(int));
-	state.best_count = 0;
-	state.best_sum = 0;
-	state.best_diff = abs(target);
-	
-	int *curr = malloc(n * sizeof(int));
-	backtrack(v, n, target, 0, 0, curr, 0, &state);
-	
-	clock_t end = clock();
-	double time_ms = (double)(end - start) / CLOCKS_PER_SEC * 1000;
-	
-	double error = fabs((double)(target - state.best_sum)) / (fabs(target) + 1e-9);
-	
-	printf("backtracking,%d,%d,%.2f,%d,%.6f\n", n, target, time_ms, state.best_sum, error);
-	
+	//calc timp executie si timp eroare
+	clock_t t2=clock();
+	double timp=(double)(t2-t1)/CLOCKS_PER_SEC*1000;
+	double err=fabs((double)(T-best.sub))/(fabs(T)+1e-9);
+
+	printf("backtracking,%d,%d,%.2f,%d,%.6f,%s,%s\n",n,T,timp,best.sub,err,get_test(argv[1]),get_cat(argv[1]));
+
 	free(v);
-	free(curr);
-	free(state.best_indices);
-	
+	free(aux);
+	free(best.sol);
+
 	return 0;
 }
