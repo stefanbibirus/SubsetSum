@@ -4,6 +4,6 @@ greedy
 measurements.csv
 raport.sty
 run_experiments.sh
-results/
-plots/
-bin/
+/results/*
+/plots/*
+/bin/*
