@@ -1,6 +1,7 @@
 CC=gcc
 CFLAGS=-O3 -Wall
 TESTS=tests
+SRC=src
 
 BT=backtracking
 DP=dp_bitset
@@ -12,13 +13,13 @@ CSV=measurements.csv
 
 all: $(BT) $(DP) $(GR)
 
-$(BT): backtracking.c
+$(BT): $(SRC)/backtracking.c
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
-$(DP): dp_bitset.c
+$(DP): $(SRC)/dp_bitset.c
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
-$(GR): greedy_random.c
+$(GR): $(SRC)/greedy_random.c
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
 run: all

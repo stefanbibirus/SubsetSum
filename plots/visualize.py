@@ -22,6 +22,8 @@ df = pd.read_csv('results/measurements.csv')
 # Afișează info despre date
 print(f"✅ Loaded {len(df)} measurements")
 print(f"Algorithms: {df['algorithm'].unique()}")
+print(f"Categories: {df['category'].unique()}")
+print(f"Test IDs: {len(df['test_id'].unique())} unique tests")
 print(f"N range: {df['n'].min()} - {df['n'].max()}")
 print()
 
